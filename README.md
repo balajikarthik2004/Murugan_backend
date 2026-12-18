@@ -30,6 +30,27 @@ This template repository should be used to create backend services for Node.
 
 ## Environment Setup
 
+### Render backend deployment
+
+Set runtime environment variables in the backend service's Environment settings:
+
+- `NODE_ENV=production`
+- `SECRET_MANAGER_ENABLED=false` when using Render environment variables instead of Google Secret Manager.
+- `PRIVATE_KEY`: the complete EC P-256 private PEM signing key, with real newlines. Keep it stable across deployments. Never commit it.
+- `CORS_ORIGIN`: the actual frontend origin(s), comma-separated.
+- Keep the database, payment and token audience/issuer settings configured for the service.
+
+When no JWKS file exists, startup derives the public verification set from `PRIVATE_KEY`
+(or a readable `PRIVATE_KEY_PATH`). An explicit `JWKS` JSON variable or existing
+`JWKS_PATH` file takes precedence. This avoids the `ENOENT: keys/jwks.json` crash
+without putting signing keys into the Docker image. If neither signing key nor JWKS
+is supplied, deployment configuration still needs those credentials.
+
+For secret files on Render, use `/etc/secrets/private-key.pem` and
+`/etc/secrets/jwks.json` as the corresponding paths, and ensure the container user
+can read them. Redeploy after saving environment changes. The Vercel frontend's
+environment settings do not configure this separate Render backend.
+
 To facilitate testing speed, we rely on some databases to be available locally when testing through `npm run test`. The easiest way to do this is to run docker containers and then bind them to your local machine.
 
 If you do not have docker installed, follow the [installation instructions](https://docs.docker.com/docker-for-mac/install/).

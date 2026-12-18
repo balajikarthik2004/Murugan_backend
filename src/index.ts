@@ -6,7 +6,7 @@ import {
   sequelize,
   runPendingMigrations
 } from 'node-server-engine';
-import { createServer, productionConfigProblems } from 'app';
+import { createServer, productionConfigProblems, useJwksFromEnv } from 'app';
 import * as models from 'db/models';
 import { applyDatabaseTls } from 'db/databaseTls';
 
@@ -34,6 +34,9 @@ if (configProblems.length > 0) {
     reportError(`Refusing to start: ${problem}`);
   process.exit(1);
 }
+
+// JWKS given as an environment variable (Render) becomes the file the engine reads.
+useJwksFromEnv();
 
 // Start the HTTP server first to pass Cloud Run health checks
 createServer()
