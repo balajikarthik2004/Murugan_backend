@@ -1,0 +1,38 @@
+[
+  {
+    "id": "brahma",
+    "name": "Brahma Muhurtham",
+    "tamil": "பிரம்ம முகூர்த்தம்",
+    "time": "4:00 – 6:00 AM",
+    "price": 1501,
+    "benefits": [
+      "Darshan in the dawn hour, before the crowd",
+      "Enter between 4:00 and 6:00 AM",
+      "Archanai performed in your name"
+    ]
+  },
+  {
+    "id": "special",
+    "name": "Special Darshan",
+    "tamil": "சிறப்பு தரிசனம்",
+    "time": "6:00 – 11:30 AM · 3:30 – 9:00 PM",
+    "price": 1001,
+    "benefits": [
+      "Separate entry line, shorter wait",
+      "Enter any time the temple is open, morning or evening",
+      "Archanai performed in your name"
+    ]
+  },
+  {
+    "id": "general",
+    "name": "General Darshan",
+    "tamil": "பொது தரிசனம்",
+    "time": "4:00 AM – 1:30 PM · 3:30 – 9:00 PM",
+    "price": 101,
+    "benefits": [
+      "Festival-day entry for the whole day",
+      "Open 4:00 AM – 1:30 PM and 3:30 – 9:00 PM",
+      "Annadanam included, as for everyone"
+    ]
+  }
+]

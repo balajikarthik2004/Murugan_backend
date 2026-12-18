@@ -1,0 +1,146 @@
+{
+  "name": "azhagar-murugan-admin-service",
+  "version": "1.0.0",
+  "description": "Admin and booking service for the Azhagan Murugan Temple Thaipusam festival",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "nodemon",
+    "create-admin": "node -r ./env/config.js -r ts-node/register/transpile-only -r tsconfig-paths/register src/scripts/createAdmin.ts",
+    "start": "node -r ./dist/env/config.js ./dist/index.js",
+    "build": "rimraf dist && tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json && node scripts/copy-assets.js && cp -r env dist/",
+    "test": "cross-env NODE_ENV=test nyc mocha test/hooks.ts \"src/**/*.test.ts\"",
+    "coverage": "nyc report --report-dir=./test-coverage --reporter=html --reporter=text",
+    "coverage:ci": "nyc report --reporter=text-summary",
+    "test:ci": "npm run test -- --reporter spec",
+    "test:compose": "docker-compose up --abort-on-container-exit --build",
+    "prepublishOnly": "npm run build",
+    "lint": "eslint ./src",
+    "lint:fix": "eslint ./src --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepare": "husky"
+  },
+  "keywords": [
+    "node",
+    "backend",
+    "template",
+    "express",
+    "typescript",
+    "rest-api"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/prakashmahendran/azhagar-murugan-admin-service.git"
+  },
+  "author": "Ram",
+  "license": "",
+  "bugs": {
+    "url": "https://github.com/prakashmahendran/azhagar-murugan-admin-service/issues"
+  },
+  "homepage": "https://github.com/prakashmahendran/azhagar-murugan-admin-service/#readme",
+  "dependencies": {
+    "@babel/runtime": "^7.26.0",
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^17.4.2",
+    "express": "^4.21.2",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "mysql2": "^3.15.3",
+    "node-server-engine": "^2.0.2",
+    "sequelize": "^6.37.7",
+    "sequelize-typescript": "^2.1.6",
+    "umzug": "^3.8.2"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.26.0",
+    "@babel/plugin-proposal-class-properties": "^7.18.6",
+    "@babel/plugin-proposal-decorators": "^7.25.9",
+    "@babel/plugin-transform-class-properties": "^7.25.9",
+    "@babel/plugin-transform-classes": "^7.25.9",
+    "@babel/plugin-transform-runtime": "^7.25.9",
+    "@babel/preset-env": "^7.26.0",
+    "@babel/preset-typescript": "^7.26.0",
+    "@babel/register": "^7.25.9",
+    "@faker-js/faker": "^10.6.0",
+    "@types/chai": "^5.0.1",
+    "@types/chai-as-promised": "^8.0.1",
+    "@types/express": "^5.0.0",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.20.5",
+    "@types/sinon": "^22.0.2",
+    "@types/sinon-chai": "^4.0.0",
+    "@types/supertest": "^7.2.1",
+    "@typescript-eslint/eslint-plugin": "^8.18.1",
+    "babel-plugin-istanbul": "^8.0.0",
+    "babel-plugin-module-resolver": "^5.0.2",
+    "backend-test-tools": "^1.4.0",
+    "chai": "^4.5.0",
+    "chai-as-promised": "^7.1.2",
+    "cross-env": "^10.1.0",
+    "eslint": "^9.17.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.0",
+    "mocha": "^12.0.3",
+    "nodemon": "^3.1.9",
+    "nyc": "^18.0.0",
+    "prettier": "^3.4.2",
+    "rimraf": "^6.0.1",
+    "sinon": "^22.1.0",
+    "sinon-chai": "^3.5.0",
+    "sqlite3": "^6.0.1",
+    "supertest": "^7.0.0",
+    "ts-node": "^10.9.2",
+    "tsc-alias": "^1.8.10",
+    "tsconfig-paths": "^4.2.0",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.1"
+  },
+  "directories": {
+    "test": "test"
+  },
+  "overrides": {
+    "sequelize": {
+      "uuid": "^11.1.1"
+    },
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.8"
+    },
+    "babel-plugin-module-resolver": {
+      "glob": {
+        "minimatch": "^11.0.8"
+      }
+    },
+    "test-exclude": {
+      "minimatch": "^11.0.8",
+      "glob": "^14.0.6"
+    },
+    "mocha": {
+      "minimatch": "^11.0.8",
+      "glob": {
+        ".": "^14.0.6",
+        "minimatch": "^11.0.8"
+      }
+    },
+    "nodemon": {
+      "minimatch": "^11.0.8"
+    },
+    "nyc": {
+      "glob": {
+        ".": "^14.0.6",
+        "minimatch": "^11.0.8"
+      }
+    },
+    "sequelize-typescript": {
+      "glob": "^14.0.6"
+    },
+    "yamljs": {
+      "glob": "^14.0.6"
+    },
+    "@rushstack/node-core-library": {
+      "semver": "^7.8.6"
+    }
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

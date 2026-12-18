@@ -1,0 +1,311 @@
+/public/bookings:
+  post:
+    summary: Make a booking
+    description: >-
+      Takes one booking from the devotee site. The body chooses *what* is
+      booked; the amount is always computed here from the catalogue, so a
+      `total`, `ticketPrice`, `price`, `status` or `paymentId` sent by the
+      client is ignored. Unauthenticated and rate limited.
+
+
+      A booking is one catalogue entry times the number of devotees, plus an
+      optional donation. All three bookings are payable, so the response always
+      carries an `order` to pay against, and the booking starts `pending`.
+
+
+      `requestKey` is required and is what makes a retry safe: the same key
+      returns the original booking rather than making a second one. The same key
+      sent with different details is refused with 409.
+    operationId: createBooking
+    tags:
+      - Bookings
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [requestKey, ticket, name, email, phone]
+            properties:
+              requestKey:
+                type: string
+                format: uuid
+                description: The browser's key for this booking attempt.
+              ticket:
+                type: string
+                enum: [brahma, special, general]
+                description: Catalogue id of the booking.
+              people:
+                type: integer
+                minimum: 1
+                maximum: 20
+                default: 1
+              donation:
+                type: integer
+                minimum: 0
+                maximum: 99999900
+                default: 0
+                description: Paise. Either zero or at least 100 (₹1).
+              name:
+                type: string
+                maxLength: 100
+              email:
+                type: string
+                format: email
+                maxLength: 254
+              phone:
+                type: string
+                maxLength: 20
+    responses:
+      '201':
+        description: The booking, with the order to pay against
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicBooking'
+      '400':
+        description: Unknown booking, or a value the catalogue will not price
+      '409':
+        description: This request key was already used for different details
+      '503':
+        description: Payments are unavailable, so no booking can be taken
+      '500':
+        description: Internal server error
+
+/public/bookings/{reference}:
+  get:
+    summary: Read a booking receipt
+    description: >-
+      The booking as the devotee's browser may see it. Deliberately carries no
+      name, email or phone, so a reference alone never discloses who booked.
+    operationId: getPublicBooking
+    tags:
+      - Bookings
+    parameters:
+      - name: reference
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    responses:
+      '200':
+        description: The booking
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicBooking'
+      '400':
+        description: The reference is not a UUID
+      '404':
+        description: No booking with that reference
+      '500':
+        description: Internal server error
+
+/public/bookings/{reference}/verify:
+  post:
+    summary: Hand back what Razorpay's checkout returned
+    description: >-
+      Called by the devotee's browser when checkout closes. The signature is
+      verified, and then the order's status is re-read from Razorpay's
+      authenticated API — the browser's word is never what confirms a booking.
+    operationId: verifyPayment
+    tags:
+      - Bookings
+    parameters:
+      - name: reference
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              [razorpay_order_id, razorpay_payment_id, razorpay_signature]
+            properties:
+              razorpay_order_id:
+                type: string
+              razorpay_payment_id:
+                type: string
+              razorpay_signature:
+                type: string
+    responses:
+      '200':
+        description: The booking, confirmed if the order really is paid
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicBooking'
+      '400':
+        description: The callback does not match the order we opened
+      '404':
+        description: No booking with that reference
+      '500':
+        description: Internal server error
+
+/public/payments/razorpay/webhook:
+  post:
+    summary: Razorpay payment notification
+    description: >-
+      Razorpay's own notification. The body is used only to find the booking;
+      the status is always re-read from Razorpay's authenticated API, so a
+      forged webhook cannot confirm anything.
+    operationId: paymentWebhook
+    tags:
+      - Bookings
+    responses:
+      '200':
+        description: Received
+      '500':
+        description: Internal server error
+
+/bookings:
+  get:
+    summary: List bookings
+    description: >-
+      Staff view, one page at a time, newest first. Carries the devotee's
+      contact details, so it is behind a JWT and the `GetBooking` permission.
+    operationId: listBookings
+    security:
+      - bearerAuth: []
+    tags:
+      - Bookings
+    parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum: [pending, confirmed, cancelled]
+      - name: email
+        in: query
+        schema:
+          type: string
+          format: email
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 25
+    responses:
+      '200':
+        description: A page of bookings
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                bookings:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/StaffBooking'
+                page:
+                  type: integer
+                pageSize:
+                  type: integer
+                total:
+                  type: integer
+                pages:
+                  type: integer
+      '400':
+        description: A query parameter is out of range
+      '401':
+        description: Not signed in
+      '403':
+        description: Missing the GetBooking permission
+      '500':
+        description: Internal server error
+
+/bookings/{reference}:
+  get:
+    summary: Read one booking
+    operationId: getBooking
+    security:
+      - bearerAuth: []
+    tags:
+      - Bookings
+    parameters:
+      - name: reference
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    responses:
+      '200':
+        description: The booking, with contact details
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffBooking'
+      '400':
+        description: The reference is not a UUID
+      '401':
+        description: Not signed in
+      '403':
+        description: Missing the GetBooking permission
+      '404':
+        description: No booking with that reference
+      '500':
+        description: Internal server error
+
+/bookings/{reference}/status:
+  put:
+    summary: Move a booking between statuses
+    description: >-
+      Staff may confirm or cancel a booking. A cancelled booking is final and
+      cannot be changed again. Nothing here can change an amount.
+    operationId: updateBookingStatus
+    security:
+      - bearerAuth: []
+    tags:
+      - Bookings
+    parameters:
+      - name: reference
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [status]
+            properties:
+              status:
+                type: string
+                enum: [pending, confirmed, cancelled]
+    responses:
+      '200':
+        description: The updated booking
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffBooking'
+      '400':
+        description: The reference or the status is not valid
+      '401':
+        description: Not signed in
+      '403':
+        description: Missing the UpdateBooking permission
+      '404':
+        description: No booking with that reference
+      '409':
+        description: The booking is cancelled and cannot be changed again
+      '500':
+        description: Internal server error

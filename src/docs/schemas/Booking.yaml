@@ -1,0 +1,81 @@
+PublicBooking:
+  type: object
+  description: >-
+    A booking as the devotee's browser may see it. It deliberately carries no
+    name, email or phone: a reference alone must never disclose who booked.
+  properties:
+    reference:
+      type: string
+      format: uuid
+      description: The handle the devotee is given; the booking's public identity.
+    ticket:
+      type: string
+      enum: [brahma, special, general]
+    ticketName:
+      type: string
+      description: The booking's name as it was sold, frozen at the time of booking.
+    people:
+      type: integer
+    donation:
+      type: integer
+      description: Paise. Zero when the devotee did not donate.
+    total:
+      type: integer
+      description: Paise for the whole booking, donation included.
+    status:
+      type: string
+      enum: [pending, confirmed, cancelled]
+    order:
+      type: object
+      nullable: true
+      description: >-
+        Present only while there is something left to pay. Carries the
+        publishable key — never the key secret.
+      properties:
+        id:
+          type: string
+        key:
+          type: string
+
+StaffBooking:
+  type: object
+  description: >-
+    A booking as temple staff see it. Contact details are included because staff
+    need them to reach a devotee, which is why these routes are behind a JWT.
+  properties:
+    reference:
+      type: string
+      format: uuid
+    ticket:
+      type: string
+      enum: [brahma, special, general]
+    ticketName:
+      type: string
+    ticketPrice:
+      type: integer
+      description: Rupees per devotee, as charged at the time of booking.
+    people:
+      type: integer
+    donation:
+      type: integer
+      description: Paise.
+    total:
+      type: integer
+      description: Paise. The booking price x people, plus the donation.
+    status:
+      type: string
+      enum: [pending, confirmed, cancelled]
+    name:
+      type: string
+    email:
+      type: string
+      format: email
+    phone:
+      type: string
+    paymentId:
+      type: string
+      nullable: true
+      description: The gateway's payment id, once a payment has been verified.
+    createdAt:
+      type: string
+      format: date-time

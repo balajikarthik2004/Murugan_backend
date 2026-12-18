@@ -1,0 +1,42 @@
+User:
+  type: object
+  description: A staff account for the admin dashboard.
+  properties:
+    id:
+      type: integer
+      format: int64
+    firstName:
+      type: string
+    lastName:
+      type: string
+    email:
+      type: string
+      format: email
+    phoneNumber:
+      type: string
+      nullable: true
+    roleId:
+      type: integer
+      description: The role whose permissions this account holds.
+    accountStatus:
+      type: string
+      enum: [active, suspended, inactive]
+      description: Only an active account can sign in.
+    lastLogin:
+      type: string
+      format: date-time
+      nullable: true
+    createdBy:
+      type: integer
+      nullable: true
+      description: Id of the account that created this one.
+    updatedBy:
+      type: integer
+      nullable: true
+      description: Id of the account that last changed this one.
+    createdAt:
+      type: string
+      format: date-time
+    updatedAt:
+      type: string
+      format: date-time

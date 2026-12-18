@@ -1,0 +1,22 @@
+node_modules
+.env
+.env.example
+.git
+.gitignore
+test/
+*.test.ts
+*.test.js
+.vscode/
+README.md
+.github/
+.dockerignore
+Dockerfile
+npm-debug.log
+# Never bake secrets or local artifacts into the image
+.env.*
+keys/
+certs/
+dist/
+coverage/
+.nyc_output/
+.test-coverage/
