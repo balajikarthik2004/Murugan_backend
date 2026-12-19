@@ -54,12 +54,18 @@ endpoint that writes it and the screen that reads it.
 ### The catalogue
 
 `src/catalogue/tickets.json` holds the three bookings the temple sells — Brahma
-Muhurtham, Special Darshan and General Darshan — and it is a byte-identical copy of
+Muhurtham (Vishwaroopa Darshan), Homam Participation + Special Darshan, and Special
+Darshan — and it is a byte-identical copy of
 the devotee site's `shared/tickets.json`. Both services price from the same file, so a
 booking cannot cost one amount on the website and another here; change a price in both
 places in the same release. `priceBooking` in `src/catalogue/index.ts` is the only
 thing that may compute an amount, and it never reads a price from a request: a booking
-is one catalogue entry times the number of devotees, plus an optional donation.
+is one catalogue entry plus an optional donation. An entry with `unit: "person"` is
+priced per devotee; one with `unit: "ticket"` (Brahma Muhurtham) is one price for the
+family, capped at its `maxPeople` (4). An entry with `slots` (Brahma Muhurtham: `dawn`
+4–6 AM, `anytime`) is always booked for one of them, `dawn` by default. The row keeps
+`priceUnit` and `slot`, added in `20261219120000-booking-slot-and-unit`, so a later
+catalogue change cannot reprice a booking already made.
 
 ## Rules
 

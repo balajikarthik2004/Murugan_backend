@@ -8,7 +8,7 @@ import {
 import { Response } from 'express';
 import { UniqueConstraintError } from 'sequelize';
 import { Audit, Booking, withTransaction } from 'db';
-import { CatalogueError, findTicket, priceBooking } from 'catalogue';
+import { CatalogueError, findSlot, findTicket, priceBooking } from 'catalogue';
 import {
   gateway,
   GatewayError,
@@ -32,6 +32,15 @@ import {
 /* Views                                                                       */
 /* -------------------------------------------------------------------------- */
 
+/** The booked slot as a view shows it, resolved from the catalogue. */
+function slotView(booking: Booking): Record<string, string> | null {
+  if (!booking.slot) return null;
+  const slot = findSlot(findTicket(booking.ticket), booking.slot);
+  return slot
+    ? { id: slot.id, label: slot.label, time: slot.time }
+    : { id: booking.slot, label: booking.slot, time: '' };
+}
+
 /**
  * What a booking looks like to temple staff. Contact details are included
  * because staff need them to reach a devotee; the public views leave them out.
@@ -42,6 +51,8 @@ function staffView(booking: Booking): Record<string, unknown> {
     ticket: booking.ticket,
     ticketName: booking.ticketName,
     ticketPrice: booking.ticketPrice,
+    priceUnit: booking.priceUnit ?? 'person',
+    slot: slotView(booking),
     people: booking.people,
     donation: booking.donation,
     total: booking.total,
@@ -68,6 +79,8 @@ function publicView(booking: Booking): Record<string, unknown> {
     reference: booking.reference,
     ticket: booking.ticket,
     ticketName: booking.ticketName,
+    priceUnit: booking.priceUnit ?? 'person',
+    slot: slotView(booking),
     people: booking.people,
     donation: booking.donation,
     total: booking.total,
@@ -132,7 +145,10 @@ export function bookingDigest(parts: {
   email: string;
   phone: string;
   total: number;
+  slot?: string | null;
 }): string {
+  // The slot is appended only when there is one, so a digest for a booking
+  // without slots is exactly what it was before slots existed.
   return createHash('sha256')
     .update(
       JSON.stringify([
@@ -142,7 +158,8 @@ export function bookingDigest(parts: {
         parts.name,
         parts.email,
         parts.phone,
-        parts.total
+        parts.total,
+        ...(parts.slot ? [parts.slot] : [])
       ])
     )
     .digest('hex');
@@ -312,11 +329,12 @@ export const createBookingHandler: EndpointHandler<
   req: EndpointRequestType[EndpointAuthType.NONE],
   res: Response
 ): Promise<void> => {
-  const { ticket, people, donation, name, email, phone, requestKey } = req.body;
+  const { ticket, people, donation, slot, name, email, phone, requestKey } =
+    req.body;
 
   let priced;
   try {
-    priced = priceBooking({ ticket, people, donation });
+    priced = priceBooking({ ticket, people, donation, slot });
   } catch (error) {
     if (error instanceof CatalogueError) {
       res.status(400).json({ message: error.message });
@@ -342,7 +360,8 @@ export const createBookingHandler: EndpointHandler<
     name,
     email,
     phone,
-    total: priced.total
+    total: priced.total,
+    slot: priced.slot
   });
 
   /** Writes the booking and everything that belongs with it, atomically. */
@@ -356,6 +375,8 @@ export const createBookingHandler: EndpointHandler<
           ticket,
           ticketName: entry?.name ?? ticket,
           ticketPrice: entry?.price ?? 0,
+          priceUnit: priced.unit,
+          slot: priced.slot,
           people: headcount,
           donation: gift,
           total: priced.total,
@@ -376,6 +397,7 @@ export const createBookingHandler: EndpointHandler<
           newData: {
             reference: row.reference,
             ticket,
+            slot: priced.slot,
             people: headcount,
             donation: gift,
             total: priced.total,

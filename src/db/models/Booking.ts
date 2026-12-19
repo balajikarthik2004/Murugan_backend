@@ -15,7 +15,7 @@ export class Booking extends Model {
   @Column({ type: DataType.UUID, allowNull: false, unique: true })
   declare reference: string;
 
-  /** Catalogue id of the booking, e.g. "brahma", "special", "general". */
+  /** Catalogue id of the booking, e.g. "brahma", "homam", "special". */
   @Column({ type: DataType.STRING(40), allowNull: false })
   declare ticket: string;
 
@@ -23,9 +23,20 @@ export class Booking extends Model {
   @Column({ type: DataType.STRING(120), allowNull: false })
   declare ticketName: string;
 
-  /** Rupees charged per devotee, at the time of booking. */
+  /** Rupees charged per unit at the time of booking: per devotee, or per family ticket. */
   @Column({ type: DataType.INTEGER, allowNull: false })
   declare ticketPrice: number;
+
+  /**
+   * What `ticketPrice` is charged per: `person` (× people) or `ticket` (once for
+   * the family). Copied from the catalogue so a later change cannot reprice history.
+   */
+  @Column({ type: DataType.STRING(10), allowNull: false, defaultValue: 'person' })
+  declare priceUnit: 'person' | 'ticket';
+
+  /** Catalogue id of the time slot booked (e.g. "dawn", "anytime"); null when the booking has none. */
+  @Column({ type: DataType.STRING(20), allowNull: true })
+  declare slot?: string | null;
 
   @Column({ type: DataType.INTEGER, allowNull: false, defaultValue: 1 })
   declare people: number;

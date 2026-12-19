@@ -10,10 +10,29 @@ PublicBooking:
       description: The handle the devotee is given; the booking's public identity.
     ticket:
       type: string
-      enum: [brahma, special, general]
+      enum: [brahma, homam, special]
+      description: Older bookings may also carry `general`, which is no longer sold.
     ticketName:
       type: string
       description: The booking's name as it was sold, frozen at the time of booking.
+    priceUnit:
+      type: string
+      enum: [person, ticket]
+      description: >-
+        `person` — priced per devotee. `ticket` — one price for the family
+        (Brahma Muhurtham, up to 4 devotees).
+    slot:
+      type: object
+      nullable: true
+      description: The time slot booked, for a booking sold in slots.
+      properties:
+        id:
+          type: string
+          enum: [dawn, anytime]
+        label:
+          type: string
+        time:
+          type: string
     people:
       type: integer
     donation:
@@ -48,12 +67,31 @@ StaffBooking:
       format: uuid
     ticket:
       type: string
-      enum: [brahma, special, general]
+      enum: [brahma, homam, special]
+      description: Older bookings may also carry `general`, which is no longer sold.
     ticketName:
       type: string
     ticketPrice:
       type: integer
-      description: Rupees per devotee, as charged at the time of booking.
+      description: Rupees per unit (see priceUnit), as charged at the time of booking.
+    priceUnit:
+      type: string
+      enum: [person, ticket]
+      description: >-
+        `person` — priced per devotee. `ticket` — one price for the family
+        (Brahma Muhurtham, up to 4 devotees).
+    slot:
+      type: object
+      nullable: true
+      description: The time slot booked, for a booking sold in slots.
+      properties:
+        id:
+          type: string
+          enum: [dawn, anytime]
+        label:
+          type: string
+        time:
+          type: string
     people:
       type: integer
     donation:

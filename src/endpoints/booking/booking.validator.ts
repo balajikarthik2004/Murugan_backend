@@ -46,6 +46,13 @@ export const createBookingValidator: Schema = {
     },
     toInt: true
   },
+  /** Which of the booking's time slots; checked against the catalogue by `priceBooking`. */
+  slot: {
+    in: 'body',
+    optional: { options: { values: 'null' } },
+    isString: { errorMessage: 'Slot must be a string' },
+    isLength: { options: { max: 20 }, errorMessage: 'Slot is too long' }
+  },
   donation: {
     in: 'body',
     optional: true,

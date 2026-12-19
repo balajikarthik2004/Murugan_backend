@@ -11,8 +11,10 @@ import catalogue from './tickets.json';
  * Nothing in this module reads a price from a request. A caller chooses *what*
  * to book; the amount charged is always computed here.
  *
- * A booking is one entry from this catalogue, times the number of devotees,
- * plus an optional donation. There are no add-ons: the three entries are
+ * A booking is one entry from this catalogue plus an optional donation. An
+ * entry is priced either per devotee (`unit: "person"`) or once for the whole
+ * family (`unit: "ticket"`, capped at `maxPeople`). An entry with `slots` is
+ * booked for one of them. There are no add-ons: the three entries are
  * everything the temple sells.
  */
 
@@ -24,13 +26,26 @@ export const MAX_DONATION = 99999900;
 /** Longest name we will store for a devotee. */
 export const MAX_NAME = 100;
 
+export interface CatalogueSlot {
+  id: string;
+  label: string;
+  time: string;
+}
+
 export interface CatalogueItem {
   id: string;
   name: string;
   /** Rupees, never paise. Multiply by 100 before charging. */
   price: number;
+  subtitle?: string;
   tamil?: string;
   time?: string;
+  /** `ticket`: one price covers the family. `person` (the default): price × devotees. */
+  unit?: 'ticket' | 'person';
+  /** Fewer devotees than MAX_PEOPLE allowed on one booking, e.g. a family ticket of four. */
+  maxPeople?: number;
+  /** Time slots this booking is sold for; the first is the default. */
+  slots?: CatalogueSlot[];
   benefits?: string[];
 }
 
@@ -43,9 +58,22 @@ export const isBooking = (id: string): boolean => byId.has(id);
 export const findTicket = (id: string): CatalogueItem | undefined =>
   byId.get(id);
 
+export const isFamilyTicket = (item: CatalogueItem): boolean =>
+  item.unit === 'ticket';
+export const maxPeopleFor = (item: CatalogueItem): number =>
+  Math.min(item.maxPeople ?? MAX_PEOPLE, MAX_PEOPLE);
+export const findSlot = (
+  item: CatalogueItem | undefined,
+  id: string | null | undefined
+): CatalogueSlot | undefined =>
+  id ? item?.slots?.find((slot) => slot.id === id) : undefined;
+
 export interface PricedBooking {
-  /** Rupees charged for one devotee. */
-  perPerson: number;
+  /** Rupees for one unit: one devotee, or one family ticket. */
+  unitPrice: number;
+  unit: 'ticket' | 'person';
+  /** The slot booked, for an entry that has slots; otherwise null. */
+  slot: string | null;
   /** Paise for the whole booking, donation included. This is what we charge. */
   total: number;
 }
@@ -64,15 +92,30 @@ export function priceBooking(input: {
   ticket: string;
   people?: number;
   donation?: number;
+  slot?: string | null;
 }): PricedBooking {
   const ticket = byId.get(input.ticket);
   if (!ticket) throw new CatalogueError('Select a booking from the list.');
 
   const people = input.people ?? 1;
-  if (!Number.isSafeInteger(people) || people < 1 || people > MAX_PEOPLE) {
+  const maxPeople = maxPeopleFor(ticket);
+  if (!Number.isSafeInteger(people) || people < 1 || people > maxPeople) {
     throw new CatalogueError(
-      `Enter a number of devotees between 1 and ${MAX_PEOPLE}.`
+      isFamilyTicket(ticket)
+        ? `One ${ticket.name} ticket covers up to ${maxPeople} devotees.`
+        : `Enter a number of devotees between 1 and ${maxPeople}.`
     );
+  }
+
+  // A booking sold in slots is always for one of them; the first is the default.
+  let slot: string | null = null;
+  if (ticket.slots?.length) {
+    slot = input.slot ?? ticket.slots[0].id;
+    if (!findSlot(ticket, slot)) {
+      throw new CatalogueError('Select a time slot from the list.');
+    }
+  } else if (input.slot) {
+    throw new CatalogueError('This booking has no time slots to choose from.');
   }
 
   const donation = input.donation ?? 0;
@@ -85,10 +128,16 @@ export function priceBooking(input: {
     throw new CatalogueError('Enter a donation between ₹1 and ₹9,99,999.');
   }
 
-  const total = ticket.price * 100 * people + donation;
+  const units = isFamilyTicket(ticket) ? 1 : people;
+  const total = ticket.price * 100 * units + donation;
   if (!Number.isSafeInteger(total)) {
     throw new CatalogueError('This booking could not be priced.');
   }
 
-  return { perPerson: ticket.price, total };
+  return {
+    unitPrice: ticket.price,
+    unit: isFamilyTicket(ticket) ? 'ticket' : 'person',
+    slot,
+    total
+  };
 }

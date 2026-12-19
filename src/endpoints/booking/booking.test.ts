@@ -24,14 +24,14 @@ const price = (id: string): number =>
 
 describe('Booking Endpoints', () => {
   describe('Catalogue pricing', () => {
-    it('sells exactly the three bookings the temple offers', () => {
+    it('sells exactly the three bookings the temple offers, in order', () => {
       expect(bookings.map((item) => item.id)).to.deep.equal([
         'brahma',
-        'special',
-        'general'
+        'homam',
+        'special'
       ]);
       expect(bookings.map((item) => item.price)).to.deep.equal([
-        1501, 1001, 101
+        1501, 2000, 100
       ]);
     });
 
@@ -39,7 +39,8 @@ describe('Booking Endpoints', () => {
       expect(priceBooking({ ticket: 'brahma' }).total).to.equal(
         price('brahma') * 100
       );
-      expect(priceBooking({ ticket: 'general' }).total).to.equal(10100);
+      expect(priceBooking({ ticket: 'special' }).total).to.equal(10000);
+      expect(priceBooking({ ticket: 'homam' }).total).to.equal(200000);
     });
 
     it('charges per devotee and adds the donation once', () => {
@@ -48,18 +49,53 @@ describe('Booking Endpoints', () => {
         people: 3,
         donation: 50100
       });
-      expect(result.perPerson).to.equal(price('special'));
+      expect(result.unitPrice).to.equal(price('special'));
+      expect(result.unit).to.equal('person');
       expect(result.total).to.equal(price('special') * 100 * 3 + 50100);
+    });
+
+    it('charges Homam per devotee', () => {
+      expect(priceBooking({ ticket: 'homam', people: 2 }).total).to.equal(
+        400000
+      );
+    });
+
+    it('charges Brahma Muhurtham once for the whole family, up to four', () => {
+      for (const people of [1, 2, 3, 4]) {
+        const result = priceBooking({ ticket: 'brahma', people });
+        expect(result.unit).to.equal('ticket');
+        expect(result.total).to.equal(price('brahma') * 100);
+      }
+      expect(() => priceBooking({ ticket: 'brahma', people: 5 })).to.throw(
+        CatalogueError
+      );
+    });
+
+    it('books Brahma Muhurtham for one of its slots, dawn by default', () => {
+      expect(priceBooking({ ticket: 'brahma' }).slot).to.equal('dawn');
+      expect(priceBooking({ ticket: 'brahma', slot: 'anytime' }).slot).to.equal(
+        'anytime'
+      );
+      expect(() =>
+        priceBooking({ ticket: 'brahma', slot: 'midnight' })
+      ).to.throw(CatalogueError);
+    });
+
+    it('refuses a slot on a booking that has none', () => {
+      expect(priceBooking({ ticket: 'special' }).slot).to.equal(null);
+      expect(() => priceBooking({ ticket: 'special', slot: 'dawn' })).to.throw(
+        CatalogueError
+      );
     });
 
     it('ignores any price the caller sends', () => {
       const forged = {
-        ticket: 'general',
+        ticket: 'special',
         people: 2,
         total: 1,
         price: 1
       } as never;
-      expect(priceBooking(forged).total).to.equal(20200);
+      expect(priceBooking(forged).total).to.equal(20000);
     });
 
     it('never prices a booking at nothing', () => {
@@ -76,7 +112,8 @@ describe('Booking Endpoints', () => {
         'abhishekam',
         'evening',
         'queue-101',
-        'normal'
+        'normal',
+        'general'
       ]) {
         expect(() => priceBooking({ ticket: retired })).to.throw(
           CatalogueError
@@ -93,7 +130,7 @@ describe('Booking Endpoints', () => {
 
     it('refuses a party size outside the allowed range', () => {
       for (const people of [0, -1, 1.5, 21, Number.MAX_SAFE_INTEGER]) {
-        expect(() => priceBooking({ ticket: 'general', people })).to.throw(
+        expect(() => priceBooking({ ticket: 'special', people })).to.throw(
           CatalogueError
         );
       }
@@ -101,7 +138,7 @@ describe('Booking Endpoints', () => {
 
     it('refuses a donation that is negative, fractional or too large', () => {
       for (const donation of [-1, 0.5, 50, 100000000]) {
-        expect(() => priceBooking({ ticket: 'general', donation })).to.throw(
+        expect(() => priceBooking({ ticket: 'special', donation })).to.throw(
           CatalogueError
         );
       }

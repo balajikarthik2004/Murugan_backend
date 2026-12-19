@@ -8,8 +8,9 @@
       client is ignored. Unauthenticated and rate limited.
 
 
-      A booking is one catalogue entry times the number of devotees, plus an
-      optional donation. All three bookings are payable, so the response always
+      A booking is one catalogue entry plus an optional donation. Homam and
+      Special Darshan are priced per devotee; Brahma Muhurtham is one family
+      ticket (up to 4 devotees) at one price, booked for a `slot`. All three bookings are payable, so the response always
       carries an `order` to pay against, and the booking starts `pending`.
 
 
@@ -33,13 +34,21 @@
                 description: The browser's key for this booking attempt.
               ticket:
                 type: string
-                enum: [brahma, special, general]
+                enum: [brahma, homam, special]
                 description: Catalogue id of the booking.
               people:
                 type: integer
                 minimum: 1
                 maximum: 20
                 default: 1
+                description: At most 4 for Brahma Muhurtham (one family ticket).
+              slot:
+                type: string
+                enum: [dawn, anytime]
+                nullable: true
+                description: >-
+                  Brahma Muhurtham only — `dawn` (Vishwaroopa, 4:00–6:00 AM) or
+                  `anytime`. Defaults to `dawn`. Refused for a booking without slots.
               donation:
                 type: integer
                 minimum: 0

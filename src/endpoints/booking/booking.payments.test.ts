@@ -151,7 +151,9 @@ function digestFor(body: Record<string, unknown>): string {
     name: body.name as string,
     email: body.email as string,
     phone: body.phone as string,
-    total: 150100
+    total: 150100,
+    // Brahma Muhurtham is always booked for a slot; dawn when none is sent.
+    slot: body.ticket === 'brahma' ? ((body.slot as string) ?? 'dawn') : null
   });
 }
 
@@ -174,8 +176,8 @@ describe('Booking payments', () => {
     it('opens an order for every booking, because none of the three is free', async () => {
       for (const [ticket, amount] of [
         ['brahma', 150100],
-        ['special', 100100],
-        ['general', 10100]
+        ['homam', 200000],
+        ['special', 10000]
       ] as const) {
         const client = fakeGateway();
         setGateway(client);
