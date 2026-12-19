@@ -44,11 +44,33 @@ export function publicKeySet(json: string): { keys: Record<string, unknown>[] } 
   };
 }
 
+/**
+ * Repairs the usual ways a PEM gets mangled when pasted into a hosting
+ * dashboard: surrounding quotes, and line breaks typed as a literal `\n`.
+ */
+export function normalizePem(value: string | undefined): string | undefined {
+  let pem = value?.trim();
+  if (!pem) return undefined;
+  if (/^(["']).*\1$/s.test(pem)) pem = pem.slice(1, -1).trim();
+  if (!pem.includes('\n') && pem.includes('\\n')) pem = pem.replace(/(?:\\r)?\\n/g, '\n');
+  return pem;
+}
+
+/** Same default as createServer: Secret Manager is on in production unless overridden. */
+function secretManagerEnabled(env: NodeJS.ProcessEnv): boolean {
+  return env.SECRET_MANAGER_ENABLED
+    ? env.SECRET_MANAGER_ENABLED === 'true'
+    : env.NODE_ENV === 'production';
+}
+
 /** Use explicit JWKS first, or derive the missing public set from the signing key. */
 export function useJwksFromEnv(
   env: NodeJS.ProcessEnv = process.env,
   directory: string = join(tmpdir(), 'azhagar-murugan-keys')
 ): string | undefined {
+  // The engine signs tokens with PRIVATE_KEY as-is, so store the repaired PEM back.
+  const fromEnv = normalizePem(env.PRIVATE_KEY);
+  if (fromEnv) env.PRIVATE_KEY = fromEnv;
   const raw = env.JWKS?.trim();
   let set;
   if (raw) {
@@ -56,12 +78,19 @@ export function useJwksFromEnv(
   } else {
     // Preserve existing file-based keys and externally managed authentication.
     if (env.AUTH_SERVICE_URL || existsSync(env.JWKS_PATH || 'keys/jwks.json')) return undefined;
-    let pem = env.PRIVATE_KEY;
+    let pem = fromEnv;
     if (!pem && env.PRIVATE_KEY_PATH && existsSync(env.PRIVATE_KEY_PATH)) {
       pem = readFileSync(env.PRIVATE_KEY_PATH, 'utf8');
     }
-    // Secret Manager may still supply the keys during Server.init().
-    if (!pem) return undefined;
+    if (!pem) {
+      // Secret Manager may still supply the keys during Server.init().
+      if (secretManagerEnabled(env) || env.NODE_ENV !== 'production') return undefined;
+      throw new Error(
+        'No token-signing key: set the PRIVATE_KEY environment variable to the full EC P-256 private PEM ' +
+          '(the contents of keys/private-key.pem, BEGIN and END lines included). ' +
+          'Check the variable name has no typo or trailing space.'
+      );
+    }
     try {
       const privateKey = createPrivateKey(pem);
       const key = createPublicKey(privateKey).export({ format: 'jwk' });

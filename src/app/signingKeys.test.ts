@@ -50,6 +50,31 @@ describe('Signing keys from the environment', () => {
       .to.throw('The signing key must be a valid EC P-256 private PEM key for ES256 authentication');
   });
 
+  it('accepts a PEM pasted on one line with literal \\n and surrounding quotes', () => {
+    const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+    const pem = privateKey.export({ format: 'pem', type: 'pkcs8' }).toString();
+    const env: NodeJS.ProcessEnv = {
+      PRIVATE_KEY: `"${pem.trim().replace(/\n/g, '\\n')}"`,
+      JWKS_PATH: join(directory, 'missing.json')
+    };
+    expect(useJwksFromEnv(env, directory)).to.be.a('string');
+    expect(env.PRIVATE_KEY).to.equal(pem.trim());
+  });
+
+  it('names the missing variable in production when no key is available', () => {
+    const env: NodeJS.ProcessEnv = {
+      NODE_ENV: 'production',
+      SECRET_MANAGER_ENABLED: 'false',
+      JWKS_PATH: join(directory, 'missing.json')
+    };
+    expect(() => useJwksFromEnv(env, directory)).to.throw(/set the PRIVATE_KEY environment variable/);
+  });
+
+  it('leaves a missing key to Secret Manager when it is enabled', () => {
+    const env: NodeJS.ProcessEnv = { NODE_ENV: 'production', JWKS_PATH: join(directory, 'missing.json') };
+    expect(useJwksFromEnv(env, directory)).to.equal(undefined);
+  });
+
   it('never writes the private part of a key', () => {
     const set = publicKeySet(JSON.stringify({ keys: [KEY] }));
     expect(set.keys[0]).not.to.have.property('d');
